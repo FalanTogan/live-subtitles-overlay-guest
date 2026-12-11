@@ -7,6 +7,7 @@ package com.falan.liveoverlay
 object AppConfig {
     const val DEFAULT_SERVER_URL = "https://henan007.youpta.com"
     const val STREAM_PATH = "/api/stream"
+    const val UPDATE_API_URL = "https://api.github.com/repos/FalanTogan/live-subtitles-overlay-guest/releases/latest"
 
     const val PREFS_NAME = "overlay_prefs"
 
@@ -15,6 +16,11 @@ object AppConfig {
     const val KEY_SHOW_PINYIN = "show_pinyin"
     const val KEY_FONT_SIZE = "font_size"
     const val KEY_BG_ALPHA = "bg_alpha"
+    const val KEY_LAST_UPDATE_CHECK = "last_update_check"
+    const val KEY_UPDATE_VERSION = "update_version"
+    const val KEY_UPDATE_URL = "update_url"
+    const val KEY_PENDING_UPDATE_ID = "pending_update_id"
+    const val KEY_PENDING_UPDATE_PATH = "pending_update_path"
 
     const val DEFAULT_LANG_MODE = "zh_ru"
     const val DEFAULT_FONT_SIZE = 16

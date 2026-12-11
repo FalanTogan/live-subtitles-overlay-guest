@@ -80,9 +80,16 @@
             android:max="255" />
 
         <Button
-            android:id="@+id/btnStart"
+            android:id="@+id/updateBanner"
             style="@style/ActionButton"
             android:layout_marginTop="24dp"
+            android:backgroundTint="@color/accent_green"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnStart"
+            style="@style/ActionButton"
+            android:layout_marginTop="14dp"
             android:backgroundTint="@color/accent_blue"
             android:text="@string/btn_start_overlay" />
 
