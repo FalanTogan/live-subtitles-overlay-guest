@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Live AI Subtitles Guest</string>
+
+    <!-- Main screen -->
+    <string name="main_title">Live AI Subtitles Guest</string>
+    <string name="main_subtitle">View-only mode: receives the public subtitle stream. PC translation is controlled by the host.</string>
+    <string name="hint_server_url">Server URL (https://…)</string>
+    <string name="hint_show_pinyin">Show Pinyin</string>
+    <string name="label_font_size">Font size: %1$dsp</string>
+    <string name="label_bg_opacity">Background opacity: %1$d%%</string>
+    <string name="btn_start_overlay">START PUBLIC OVERLAY</string>
+    <string name="btn_save_settings">SAVE SETTINGS</string>
+    <string name="btn_stop_overlay">STOP OVERLAY</string>
+
+    <!-- Toasts -->
+    <string name="toast_settings_saved">Settings saved!</string>
+
+    <!-- Overlay -->
+    <string name="notification_channel_name">Live Subtitles Overlay</string>
+    <string name="notification_title">Live AI Subtitles Guest</string>
+    <string name="notification_running">Running over apps</string>
+    <string name="notification_locked">Touch-locked. Tap here to unlock.</string>
+    <string name="overlay_status_connecting">● Connecting\u2026</string>
+    <string name="overlay_status_live">● Live</string>
+    <string name="overlay_status_reconnecting">● Reconnecting\u2026</string>
+    <string name="overlay_btn_down">⬇</string>
+    <string name="overlay_btn_down_desc">Scroll to newest subtitle</string>
+    <string name="overlay_btn_clear">Clear</string>
+    <string name="overlay_btn_lock">Lock</string>
+    <string name="overlay_btn_lock_desc">Lock overlay touch input</string>
+    <string name="overlay_btn_close">✕</string>
+    <string name="overlay_btn_close_desc">Close overlay</string>
+    <string name="overlay_waiting">Waiting for subtitles\u2026</string>
+    <string name="overlay_cleared">Cleared.</string>
+
+    <!-- Language modes -->
+    <string-array name="lang_mode_names">
+        <item>Chinese + Russian</item>
+        <item>Chinese + English</item>
+        <item>Chinese + Spanish</item>
+        <item>Chinese + Japanese</item>
+        <item>Chinese + Korean</item>
+        <item>Russian only</item>
+        <item>English only</item>
+        <item>Raw Chinese</item>
+        <item>All languages</item>
+    </string-array>
+    <string-array name="lang_mode_values">
+        <item>zh_ru</item>
+        <item>zh_en</item>
+        <item>zh_es</item>
+        <item>zh_ja</item>
+        <item>zh_ko</item>
+        <item>ru</item>
+        <item>en</item>
+        <item>zh</item>
+        <item>all</item>
+    </string-array>
+</resources>
