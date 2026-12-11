@@ -33,6 +33,11 @@ Release-сборка минифицируется и использует debug-
 `applicationId` гостевой сборки — `com.falan.liveoverlay.guest`, поэтому она
 ставится рядом с приложением хостера и не заменяет его.
 
+## Скачать
+
+Готовый APK: [последний релиз](https://github.com/FalanTogan/live-subtitles-overlay-guest/releases/latest).
+Debug-сборки каждого коммита лежат в артефактах [Actions](https://github.com/FalanTogan/live-subtitles-overlay-guest/actions).
+
 ## Настройка
 
 1. Установите APK и выдайте разрешение «Поверх других приложений».
