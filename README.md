@@ -27,8 +27,11 @@ SSE-стриму с сервера, оверлей рисуется через `
 ./gradlew test               # JVM unit-тесты
 ```
 
-Release-сборка минифицируется и использует debug-подпись для локальной установки.
-Перед публикацией замените `signingConfig` на собственный keystore.
+Release-сборка минифицируется. Подпись берётся из `keystore.properties`
+(локально) или переменных окружения `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`,
+`KEY_ALIAS`, `KEY_PASSWORD` (CI); без ключа сборка откатывается на debug-подпись.
+В GitHub Actions ключ передаётся секретом `KEYSTORE_BASE64` (base64 от `.jks`),
+остальные параметры — одноимёнными секретами.
 
 `applicationId` гостевой сборки — `com.falan.liveoverlay.guest`, поэтому она
 ставится рядом с приложением хостера и не заменяет его.
