@@ -5,7 +5,7 @@ package com.falan.liveoverlay
  * Guest build: read-only access to the public subtitle stream.
  */
 object AppConfig {
-    const val DEFAULT_SERVER_URL = "https://falantogan.com"
+    const val DEFAULT_SERVER_URL = "https://henan007.youpta.com"
     const val STREAM_PATH = "/api/stream"
 
     const val PREFS_NAME = "overlay_prefs"
