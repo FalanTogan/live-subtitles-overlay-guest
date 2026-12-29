@@ -8,6 +8,7 @@ import android.app.Service
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -45,9 +46,18 @@ class OverlayService : Service() {
 
     private var eventSource: EventSource? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE) }
     private val blockViews = ArrayDeque<TextView>()
+    private val historyMessages = ArrayDeque<SubtitleMessage>()
     private val backoff = ReconnectBackoff()
     private val reconnectRunnable = Runnable { connectSSE() }
+    private val reloadRunnable = Runnable { reloadSettings() }
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key in RELOAD_PREF_KEYS) {
+            mainHandler.removeCallbacks(reloadRunnable)
+            mainHandler.postDelayed(reloadRunnable, SETTINGS_DEBOUNCE_MS)
+        }
+    }
     private var connectionGeneration = 0
     private var screenHeight = 0
     private var isLocked = false
@@ -101,6 +111,7 @@ class OverlayService : Service() {
         updateScrollHeight()
 
         windowManager.addView(binding.root, params)
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
         resetAutoHideTimer()
         connectSSE()
     }
@@ -122,7 +133,6 @@ class OverlayService : Service() {
     // ---------------------------------------------------------------- settings
 
     private fun readSettings(): OverlaySettings {
-        val prefs = getSharedPreferences(AppConfig.PREFS_NAME, Context.MODE_PRIVATE)
         return OverlaySettings(
             baseUrl = AppConfig.normalizeBaseUrl(prefs.getString(AppConfig.KEY_SERVER_URL, AppConfig.DEFAULT_SERVER_URL)),
             langMode = prefs.getString(AppConfig.KEY_LANG_MODE, AppConfig.DEFAULT_LANG_MODE) ?: AppConfig.DEFAULT_LANG_MODE,
@@ -134,13 +144,18 @@ class OverlayService : Service() {
 
     /** Applies new preferences without restarting the service. */
     private fun reloadSettings() {
-        if (isRemoved) return
+        if (isRemoved || !::settings.isInitialized) return
         val updated = readSettings()
         val streamChanged = updated.baseUrl != settings.baseUrl
         val appearanceChanged = updated.fontSize != settings.fontSize || updated.bgAlpha != settings.bgAlpha
+        val contentChanged = updated.langMode != settings.langMode || updated.showPinyin != settings.showPinyin
         settings = updated
         if (appearanceChanged) applyAppearance()
+        if (contentChanged) rerenderHistory()
         if (streamChanged) connectSSE()
+        // Re-show the overlay if it was hidden by the auto-hide timer or by
+        // changing settings while it was hidden.
+        if (binding.root.visibility != View.VISIBLE) binding.root.visibility = View.VISIBLE
         resetAutoHideTimer()
     }
 
@@ -208,6 +223,7 @@ class OverlayService : Service() {
 
     private fun clearHistory() {
         blockViews.clear()
+        historyMessages.clear()
         binding.historyContainer.removeAllViews()
         emptyView.text = getString(R.string.overlay_cleared)
         emptyView.textSize = settings.fontSize
@@ -310,19 +326,14 @@ class OverlayService : Service() {
     // ----------------------------------------------------------- subtitles view
 
     private fun renderSubtitle(message: SubtitleMessage) {
-        val segments = SubtitleFormatter.buildSegments(message, settings.langMode, settings.showPinyin)
-        if (segments.isEmpty()) return
+        historyMessages.addLast(message)
+        while (historyMessages.size > MAX_HISTORY_BLOCKS) historyMessages.removeFirst()
 
+        val blockView = createBlockView(message) ?: return
         if (binding.root.visibility != View.VISIBLE) binding.root.visibility = View.VISIBLE
         removeEmptyView()
 
         val wasAtBottom = isScrolledToBottom()
-        val blockView = TextView(this).apply {
-            textSize = settings.fontSize
-            setTextColor(COLOR_TEXT)
-            setLineSpacing(dp(2f).toFloat(), 1.15f)
-            text = buildSpannable(segments)
-        }
         val trimDelta = addHistoryBlock(blockView)
         binding.scrollView.post {
             if (isRemoved) return@post
@@ -333,6 +344,39 @@ class OverlayService : Service() {
             }
         }
         resetAutoHideTimer()
+    }
+
+    private fun createBlockView(message: SubtitleMessage): TextView? {
+        val segments = SubtitleFormatter.buildSegments(message, settings.langMode, settings.showPinyin)
+        if (segments.isEmpty()) return null
+        return TextView(this).apply {
+            textSize = settings.fontSize
+            setTextColor(COLOR_TEXT)
+            setLineSpacing(dp(2f).toFloat(), 1.15f)
+            text = buildSpannable(segments)
+        }
+    }
+
+    /** Rebuilds every visible block after language or pinyin changes. */
+    private fun rerenderHistory() {
+        blockViews.clear()
+        binding.historyContainer.removeAllViews()
+        var rendered = 0
+        for (message in historyMessages) {
+            val blockView = createBlockView(message) ?: continue
+            if (rendered > 0) binding.historyContainer.addView(createDivider())
+            binding.historyContainer.addView(blockView)
+            blockViews.addLast(blockView)
+            rendered++
+        }
+        if (rendered == 0) {
+            emptyView.text = getString(R.string.overlay_waiting)
+            emptyView.textSize = settings.fontSize
+            binding.historyContainer.addView(emptyView)
+        }
+        binding.scrollView.post {
+            if (!isRemoved) binding.scrollView.fullScroll(View.FOCUS_DOWN)
+        }
     }
 
     private fun buildSpannable(segments: List<SubtitleSegment>): SpannableStringBuilder {
@@ -443,6 +487,10 @@ class OverlayService : Service() {
         isRemoved = true
         connectionGeneration++
         mainHandler.removeCallbacksAndMessages(null)
+        try {
+            prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        } catch (_: Exception) {
+        }
         eventSource?.cancel()
         if (::binding.isInitialized && ::windowManager.isInitialized) {
             try {
@@ -462,6 +510,7 @@ class OverlayService : Service() {
         private const val CHANNEL_ID = "overlay_ch"
         private const val NOTIFICATION_ID = 1
         private const val AUTO_HIDE_DELAY_MS = 180_000L
+        private const val SETTINGS_DEBOUNCE_MS = 200L
         private const val MAX_HISTORY_BLOCKS = 30
         private const val SCROLL_BOTTOM_THRESHOLD_DP = 24f
         private const val WINDOW_WIDTH_FRACTION = 0.92f
@@ -474,6 +523,13 @@ class OverlayService : Service() {
         private val COLOR_RED = 0xFFEF4444.toInt()
         private val COLOR_DIM = 0xFF9CA3AF.toInt()
         private val COLOR_DIVIDER = 0x33FFFFFF
+        private val RELOAD_PREF_KEYS = setOf(
+            AppConfig.KEY_SERVER_URL,
+            AppConfig.KEY_LANG_MODE,
+            AppConfig.KEY_SHOW_PINYIN,
+            AppConfig.KEY_FONT_SIZE,
+            AppConfig.KEY_BG_ALPHA
+        )
     }
 }
 

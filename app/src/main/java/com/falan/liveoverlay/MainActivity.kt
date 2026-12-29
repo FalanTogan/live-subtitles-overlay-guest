@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.SeekBar
 import android.widget.Toast
@@ -111,8 +112,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.fontSeek.setOnSeekBarChangeListener(simpleSeekListener(::updateFontLabel))
-        binding.alphaSeek.setOnSeekBarChangeListener(simpleSeekListener(::updateAlphaLabel))
+        binding.fontSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateFontLabel(progress)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = saveVisualSettings()
+        })
+        binding.alphaSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                updateAlphaLabel(progress)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = saveVisualSettings()
+        })
+        binding.modeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                saveVisualSettings()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        binding.pinyinCheck.setOnCheckedChangeListener { _, _ -> saveVisualSettings() }
 
         binding.btnStart.setOnClickListener {
             saveAll()
@@ -136,19 +159,21 @@ class MainActivity : AppCompatActivity() {
         binding.alphaLabel.text = getString(R.string.label_bg_opacity, progress * 100 / ALPHA_MAX)
     }
 
-    private fun simpleSeekListener(onProgress: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) = onProgress(progress)
-        override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-        override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-    }
-
-    private fun saveAll() {
+    /** Persists language/appearance settings immediately so the running overlay updates live. */
+    private fun saveVisualSettings() {
+        val mode = modeValues[binding.modeSpinner.selectedItemPosition.coerceIn(0, modeValues.lastIndex)]
         prefs.edit {
-            putString(AppConfig.KEY_SERVER_URL, AppConfig.normalizeBaseUrl(binding.urlInput.text.toString()))
-            putString(AppConfig.KEY_LANG_MODE, modeValues[binding.modeSpinner.selectedItemPosition])
+            putString(AppConfig.KEY_LANG_MODE, mode)
             putBoolean(AppConfig.KEY_SHOW_PINYIN, binding.pinyinCheck.isChecked)
             putInt(AppConfig.KEY_FONT_SIZE, binding.fontSeek.progress + FONT_SIZE_MIN)
             putInt(AppConfig.KEY_BG_ALPHA, binding.alphaSeek.progress)
+        }
+    }
+
+    private fun saveAll() {
+        saveVisualSettings()
+        prefs.edit {
+            putString(AppConfig.KEY_SERVER_URL, AppConfig.normalizeBaseUrl(binding.urlInput.text.toString()))
         }
     }
 
