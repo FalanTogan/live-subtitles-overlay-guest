@@ -329,7 +329,7 @@ class OverlayService : Service() {
             if (wasAtBottom) {
                 binding.scrollView.fullScroll(View.FOCUS_DOWN)
             } else if (trimDelta > 0) {
-                binding.scrollView.scrollBy(0, trimDelta)
+                binding.scrollView.scrollBy(0, -trimDelta)
             }
         }
         resetAutoHideTimer()
@@ -462,7 +462,7 @@ class OverlayService : Service() {
         private const val CHANNEL_ID = "overlay_ch"
         private const val NOTIFICATION_ID = 1
         private const val AUTO_HIDE_DELAY_MS = 180_000L
-        private const val MAX_HISTORY_BLOCKS = 15
+        private const val MAX_HISTORY_BLOCKS = 30
         private const val SCROLL_BOTTOM_THRESHOLD_DP = 24f
         private const val WINDOW_WIDTH_FRACTION = 0.92f
         private const val WINDOW_Y_DP = 60f
